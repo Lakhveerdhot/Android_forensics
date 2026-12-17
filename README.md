@@ -1,48 +1,114 @@
-<p align="center">
-  <img width="250" height="250" src=Logo.png>
-</p>
+# Android Forensics Tool
 
-&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-![Python](https://img.shields.io/badge/python-v3.6+-blue.svg)
-[![Gitter](https://img.shields.io/gitter/room/scorelab/OpenMF)](https://gitter.im/scorelab/OpenMF)
-[![GitHub Issues](https://img.shields.io/github/issues/scorelab/OpenMF)](https://github.com/scorelab/OpenMF/issues)
-![Contributions welcome](https://img.shields.io/badge/contributions-welcome-orange.svg)
-[![License](https://img.shields.io/github/license/scorelab/OpenMF)](https://opensource.org/licenses/Apache-2.0)
+This is an open-source Android forensics project designed to collect device information, organize investigation cases, and generate forensic reports.
 
-## Project Overview
-OpenMF is an open source forensic tool for Android smartphones that helps digital forensic investigators throughout the life cycle of digital forensic investigation.
+## Features
 
-For e.g. let us say we have a crime scene in which we have captured some suspects and we have their mobile phones. If we want to extract all the data from their phones and see which of them are actually involved in the crime scene then we require a software to perform this task and produce Meaningful evidence and Analysis report for every phone (Digital forensic case).
-The OpenMF project is a dedicated software to:
-1) Extract the relevant data
-2) Manage all the cases separately
-3) Produce Analysis report
+- Android device information collection.
+- ADB-based device communication.
+- Forensic data collection from supported Android devices.
+- Separate directories for investigation cases.
+- Database collection and conversion.
+- Report generation.
 
-This open source project is an important tool for Digital forensic organization.
-At present OpenMF is only a commmand line tool but we are planing to make a complete web client with additional features like Admin, Management and Extractor. These roles will have different privileges to the tool and as a whole it will become a complete open source forensic tool for Android smartphones which then can be used by any Digital forensic investigation organization.
+## Requirements
 
-### User Guide
-**Step:1 - Cloning the project.**\
-Clone the master branch of OpenMF locally by running `git clone https://github.com/scorelab/OpenMF.git` or download the project by clicking [here](https://github.com/scorelab/OpenMF/archive/master.zip).
+- Python 3
+- Android Debug Bridge (ADB)
+- USB debugging enabled on the Android device.
+- Required Python dependencies.
 
-**Step:2 - Installing the project dependencies**\
-Install the required dependencies of the project by running `pip3 install -r requirements.txt`.
+## Installation
 
-**Step:3 - Extract data from rooted Android device**\
-Connect a rooted Android device using a data cable to your system, make sure that you have enabled the USB debugging.
-Once connected, you can run `python3 collector.py --option all --session_name CaseNo1 --tags tag1,tag2​` or `python3 collector.py -o all -sn CaseNo1 --tag tag1,tag2`. Please ​note that this script will extract the requested data in `.db` format in the project directory inside `session name` (CaseNo1 for the above command) folder.
+**1. Clone the repository**
 
-**Step:4 - Convert the data `.db` files to readable format like `.tsv/.json`**\
-Run `converter.py` and pass three arguments, the first one contains path to .db file, the second argument contains desired path to store converted files and the last argument contains file type (either `.json` or `.tsv`) for e.g. `python3 converter.py /home/user/Downloads/accounts.db /home/user/data/ json` converts `accounts.db` files in `.json` format.
+```bash
+git clone https://github.com/Lakhveerdhot/Android_forensics.git
+cd Android_forensics
+```
 
-**Step:5 - Setting up Backend and Frontend**\
-Backend: [flask-backend](https://github.com/scorelab/OpenMF/blob/master/flask-backend/Readme.md)<br>
-Frontend: [React-frontend](https://github.com/scorelab/OpenMF/tree/master/React-frontend/Readme.md)
+**2. Create and activate a virtual environment (recommended)**
 
-### Developer Guide
-Follow all the instructions given in the User Guide.
-Explore the project repository. The major files are `collector.py`, `converter.py`, and all the files which are present inside `scripts` folder.
-Also, explore the current [issues](https://github.com/scorelab/OpenMF/issues), and [pull requests](https://github.com/scorelab/OpenMF/pulls).
+Windows:
 
-### Contact information
-Please join the [Gitter channel](https://gitter.im/scorelab/OpenMF) for further discussions.
+```powershell
+python -m venv venv
+venv\Scripts\activate
+```
+
+**3. Install dependencies**
+
+```bash
+pip install -r requirements.txt
+```
+
+**4. Configure ADB**
+
+Install Android Platform Tools and make sure `adb` is accessible from your terminal.
+
+Check the connection:
+
+```bash
+adb devices
+```
+
+## Usage
+
+Connect your Android test device using USB and enable USB debugging.
+
+Run the collector:
+
+```bash
+python collector.py --option all --session_name CaseNo1 --tags tag1,tag2
+```
+
+Collected information and reports are stored in the project's data directory, organized by case/session.
+
+**Note:** The data accessible to the collector depends on the device permissions and Android security restrictions. Some extraction features require root access.
+
+## Database Conversion
+
+Use `converter.py` to convert supported database files into readable formats.
+
+Example:
+
+```bash
+python converter.py input.db output/ json
+```
+
+Supported output formats include JSON and TSV, depending on the converter implementation.
+
+## Project Structure
+
+```text
+OpenMF/
+│
+├── collector.py
+├── converter.py
+├── scripts/
+├── flask-backend/
+├── React-frontend/
+├── requirements.txt
+├── README.md
+└── .gitignore
+```
+
+## Security and Privacy
+
+- Use this tool only on devices you own or have explicit authorization to investigate.
+- Do not upload personal device data, forensic evidence, or sensitive information to public repositories.
+- Review scripts carefully before running them with elevated permissions.
+- Test extraction features using authorized test devices or emulators.
+
+## Contributing
+
+Contributions, bug reports, and suggestions are welcome. Please review the existing code and test your changes before submitting a pull request.
+
+## License
+
+Refer to the original project's license and repository terms before redistributing or modifying this project.
+
+---
+
+**Project:** Android Forensics Tool  
+**Repository:** https://github.com/Lakhveerdhot/Android_forensics
