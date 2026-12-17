@@ -1,60 +1,88 @@
+
 import sys
 import os
-from subprocess import call
-from subprocess import check_output as co
-from subprocess import Popen
-from subprocess import PIPE, STDOUT
+import shutil
+import subprocess
 
 from scripts.report import REPORT
-
-# Check OS and define adb
 from utils import ROOT_DIR
 
-download_adb = 'file is not present!\n Download it from http://android.saz.lt/download/adb.zip; \n Unzip, and place ' \
-               'them into this directory;\n Run the program again. '
 OS_CHECK = sys.platform
-if OS_CHECK == 'linux' or OS_CHECK == 'linux2':
-    if call(['which', 'adb']) == 0:
-        ADB = ROOT_DIR + '/tools/adb'
-        SEP = '/'
-    else:
-        ADB = ROOT_DIR + '/tools/adb'
-        SEP = '/'
-        if os.path.isfile(ADB):
-            os.chmod(ADB, 755)
-        else:
-            sys.exit(' ERROR! \n {}{}'.format(ADB, download_adb))
-elif OS_CHECK == 'win32':
-    ADB = ROOT_DIR + '/tools/adb.exe'
-    SEP = '\\'
-    if not os.path.isfile(ADB):
-        sys.exit(' ERROR! \n {}{}'.format(ADB, download_adb))
-elif OS_CHECK == 'darwin':
-    ADB = ROOT_DIR + "/tools/adb_mac"
-    SEP = '/'
-    if not os.path.isfile(ADB):
-        sys.exit(' ERROR! \n {}{}'.format(ADB, download_adb))
-try:
-    co([ADB, 'start-server'])
-    co([ADB, 'root'])
-except NameError:
-    sys.exit(" Cannot determine OS!")
 
-# Permission check
-PERMA = Popen([ADB, 'shell', 'id'], stdout=PIPE, stderr=STDOUT).stdout.read().decode('UTF-8')
-
-if 'root' in PERMA:
-    PERM = 'root'
-    SUC = ''
+if OS_CHECK.startswith("win"):
+    SEP = "\\"
+    BUNDLED_ADB = os.path.join(ROOT_DIR, "tools", "adb.exe")
+elif OS_CHECK.startswith("linux"):
+    SEP = "/"
+    BUNDLED_ADB = os.path.join(ROOT_DIR, "tools", "adb")
+elif OS_CHECK == "darwin":
+    SEP = "/"
+    BUNDLED_ADB = os.path.join(ROOT_DIR, "tools", "adb_mac")
 else:
-    PERMASU = Popen([ADB, 'shell', 'su', '-c', 'id'], stdout=PIPE, stderr=STDOUT).stdout.read().decode('UTF-8')
-    if 'root' in PERMASU:
-        PERM = 'root(su)'
-        SUC = 'su -c'
-    else:
-        PERM = 'shell'
+    raise RuntimeError("Unsupported operating system")
+
+# Prefer ADB available in PATH.
+ADB = shutil.which("adb")
+
+# Windows official Platform Tools fallback.
+if not ADB and OS_CHECK.startswith("win"):
+    official_adb = r"C:\platform-tools\adb.exe"
+    if os.path.isfile(official_adb):
+        ADB = official_adb
+
+# Fall back to bundled ADB.
+if not ADB and os.path.isfile(BUNDLED_ADB):
+    ADB = BUNDLED_ADB
+
+if not ADB:
+    raise FileNotFoundError("ADB executable not found")
+
+if not OS_CHECK.startswith("win"):
+    if not os.access(ADB, os.X_OK):
+        os.chmod(ADB, 0o755)
+
+# Start ADB server without automatically requesting root.
 try:
-    print(" Shell permissions: " + PERM)
-    REPORT.append(["Shell permissions", PERM])
-except NameError:
-    sys.exit("Permission cannot be determined!")
+    subprocess.run(
+        [ADB, "start-server"],
+        check=True,
+        capture_output=True,
+        text=True,
+        timeout=20
+    )
+except (subprocess.CalledProcessError,
+        subprocess.TimeoutExpired,
+        OSError) as exc:
+    raise RuntimeError(f"Unable to start ADB: {exc}") from exc
+
+# Check Android shell permissions.
+PERM = "shell"
+SUC = ""
+
+try:
+    result = subprocess.run(
+        [ADB, "shell", "id"],
+        capture_output=True,
+        text=True,
+        timeout=15
+    )
+
+    if result.returncode == 0 and "uid=0" in result.stdout:
+        PERM = "root"
+    else:
+        su_result = subprocess.run(
+            [ADB, "shell", "su", "-c", "id"],
+            capture_output=True,
+            text=True,
+            timeout=15
+        )
+
+        if su_result.returncode == 0 and "uid=0" in su_result.stdout:
+            PERM = "root(su)"
+            SUC = "su -c"
+
+except (subprocess.TimeoutExpired, OSError) as exc:
+    print(f"Permission check warning: {exc}")
+
+print("Shell permissions: " + PERM)
+REPORT.append(["Shell permissions", PERM])
